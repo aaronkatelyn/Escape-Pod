@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,8 +48,6 @@
     .addStageBtn { background: #6366f1; color: white; margin-top: 10px; }
     .journeyBtn { background: #4f46e5; color: white; text-align: left; padding: 12px 14px; }
     .journeyBtn span { display: block; font-size: 0.8rem; font-weight: normal; color: #c7d2fe; margin-top: 3px; }
-    .backupRow { display: flex; gap: 8px; margin-top: 12px; }
-    .backupBtn { background: #334155; color: #e2e8f0; font-size: 0.85rem; padding: 10px; margin-bottom: 0; flex: 1; }
     .savedRow { display: flex; gap: 6px; margin-top: 8px; }
     .savedDelBtn { background: #7f1d1d; color: #fca5a5; width: 42px; margin-bottom: 0; padding: 0; }
     label { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.9rem; }
@@ -109,12 +108,6 @@
       <span>Sharp Strobe &bull; Alternating L/R Eyes &bull; Cyan/Magenta/Gold</span>
     </button>
     <div id="customJourneyList"></div>
-
-    <div class="backupRow">
-      <button class="backupBtn" onclick="exportJourneys()">Export Backup (.json)</button>
-      <button class="backupBtn" onclick="document.getElementById('importFile').click()">Import File (.json)</button>
-      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importJourneys(event)">
-    </div>
   </div>
 
   <div class="card">
@@ -230,7 +223,7 @@
         div.className = "stagePill";
         const waveName = s.wave === 1 ? "Strobe" : "Sine";
         div.innerHTML = '<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + s.color + ';margin-right:6px;"></span><strong>' + s.mins + ' min:</strong> ' + s.freq + ' Hz (' + waveName + ')</span>' +
-          '<button onclick="removeDraftStage(' + idx + ')" style="width:28px;padding:4px;margin:0;background:#7f1d1d;color:#fca5a5;">X</button>';
+          '<button onclick="removeDraftStage(' + idx + ')" style="width:28px;padding:4px;margin:0;background:#7f1d1d;color:#fca5a5;">&times;</button>';
         list.appendChild(div);
       });
     }
@@ -240,63 +233,24 @@
     }
 
     function saveCustomJourney() {
+      if (draftStages.length < 2) return;
+      const name = prompt("Name your custom journey (e.g., Deep Theta Dive):");
+      if (!name) return;
+      const journeys = getCustomJourneys();
+      journeys.push({ name: name.trim(), stages: draftStages });
+      localStorage.setItem('customLightJourneys', JSON.stringify(journeys));
+      draftStages = [];
+      document.getElementById('stageMin').value = 0;
+      renderDraftStages();
+      renderCustomJourneys();
+    }
+
+    function deleteCustomJourney(idx) {
+      const journeys = getCustomJourneys();
 Use code with caution.
-if (draftStages.length < 2) return;
-const name = prompt("Name your custom journey (e.g., Deep Theta Dive):");
-if (!name) return;
-const journeys = getCustomJourneys();
-journeys.push({ name: name.trim(), stages: draftStages });
-localStorage.setItem('customLightJourneys', JSON.stringify(journeys));
-draftStages = [];
-document.getElementById('stageMin').value = 0;
-renderDraftStages();
-renderCustomJourneys();
-}
-function deleteCustomJourney(idx) {
-const journeys = getCustomJourneys();
 journeys.splice(idx, 1);
 localStorage.setItem('customLightJourneys', JSON.stringify(journeys));
 renderCustomJourneys();
-}
-function exportJourneys() {
-const journeys = getCustomJourneys();
-if (journeys.length === 0) {
-alert("No custom journeys saved yet! Create and save a custom journey first.");
-return;
-}
-const dataStr = JSON.stringify(journeys, null, 2);
-const blob = new Blob([dataStr], { type: "application/json" });
-const url = URL.createObjectURL(blob);
-const a = document.createElement("a");
-a.href = url;
-a.download = "escape-pod-journeys.json";
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-URL.revokeObjectURL(url);
-}
-function importJourneys(event) {
-const file = event.target.files[0];
-if (!file) return;
-const reader = new FileReader();
-reader.onload = function(e) {
-try {
-const imported = JSON.parse(e.target.result);
-if (!Array.isArray(imported)) {
-alert("Invalid journey backup file.");
-return;
-}
-const existing = getCustomJourneys();
-const merged = existing.concat(imported);
-localStorage.setItem('customLightJourneys', JSON.stringify(merged));
-renderCustomJourneys();
-alert("Imported " + imported.length + " custom journey(s)!");
-} catch (err) {
-alert("Could not read file: " + err.message);
-}
-};
-reader.readAsText(file);
-event.target.value = "";
 }
 function renderCustomJourneys() {
 const container = document.getElementById('customJourneyList');
@@ -308,7 +262,7 @@ const row = document.createElement('div');
 row.className = "savedRow";
 row.innerHTML = '' +
 j.name + ' (' + totalMins + ' Min)' + j.stages.length + ' Custom Waypoints' +
-'X';
+'×';
 container.appendChild(row);
 });
 }
@@ -343,7 +297,9 @@ statusEl.textContent = "Connection failed: " + err.message;
 function startKeepAlive() {
 stopKeepAlive();
 keepAliveInterval = setInterval(function() {
-if (isRunning && !journeyInterval) sendSettings();
+if (isRunning && !journeyInterval) {
+sendSettings();
+}
 }, 60000);
 }
 function stopKeepAlive() {
@@ -355,8 +311,11 @@ keepAliveInterval = null;
 toggleBtn.addEventListener('click', function() {
 if (journeyInterval) stopJourney();
 isRunning = !isRunning;
-if (isRunning) startKeepAlive();
-else stopKeepAlive();
+if (isRunning) {
+startKeepAlive();
+} else {
+stopKeepAlive();
+}
 updateToggleButton();
 sendSettings();
 });
