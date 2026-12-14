@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escape-Pod Light &amp; Sound Studio</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #121212;
+      color: #f0f0f0;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1 { font-size: 1.4rem; text-align: center; margin-bottom: 10px; }
+    .notice {
+      background: #1e293b;
+      border-left: 4px solid #38bdf8;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: #1e1e1e;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    #connectBtn { background: #3b82f6; color: white; }
+    #toggleBtn { background: #10b981; color: white; }
+    #toggleBtn.active { background: #ef4444; }
+    #holdSolidBtn { background: #f59e0b; color: #121212; margin-top: 10px; }
+    #holdSolidBtn.holding { background: #fbbf24; color: #121212; }
+    #randomColorBtn { background: #8b5cf6; color: white; margin-top: 10px; }
+    #randomColorBtn.active { background: #ec4899; color: white; }
+    .saveBtn { background: #0d9488; color: white; margin-top: 12px; }
+    .addStageBtn { background: #6366f1; color: white; margin-top: 10px; }
+    .journeyBtn { background: #4f46e5; color: white; text-align: left; padding: 12px 14px; }
+    .journeyBtn span { display: block; font-size: 0.8rem; font-weight: normal; color: #c7d2fe; margin-top: 3px; }
+    .backupRow { display: flex; gap: 8px; margin-top: 12px; }
+    .backupBtn { background: #334155; color: #e2e8f0; font-size: 0.85rem; padding: 10px; margin-bottom: 0; flex: 1; }
+    .savedRow { display: flex; gap: 6px; margin-top: 8px; }
+    .savedDelBtn { background: #7f1d1d; color: #fca5a5; width: 42px; margin-bottom: 0; padding: 0; }
+    label { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.9rem; }
+    input[type="range"], input[type="color"], input[type="number"], select { width: 100%; margin-top: 5px; box-sizing: border-box; }
+    input[type="color"] { height: 38px; border: none; background: none; cursor: pointer; }
+    input[type="number"], select { padding: 9px; background: #2d2d2d; color: white; border: none; border-radius: 6px; }
+    audio { width: 100%; margin-top: 10px; }
+    #status { text-align: center; font-size: 0.85rem; color: #9ca3af; margin-bottom: 12px; }
+    #status[data-state="connected"] { color: #34d399; }
+    #status[data-state="busy"] { color: #fbbf24; }
+    #status[data-state="error"] { color: #f87171; }
+    #disconnectBtn { background: #374151; color: #e5e7eb; display: none; }
+    #scanAllBtn { background: none; color: #93c5fd; font-weight: normal; font-size: 0.8rem; padding: 4px; text-decoration: underline; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .warnNotice {
+      display: none;
+      background: #3f1d1d;
+      border-left: 4px solid #f87171;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #fecaca;
+      margin-bottom: 14px;
+    }
+    .noticeAction { display: inline-block; margin-top: 8px; padding: 6px 12px; background: #f87171; color: #1f1f1f; border-radius: 6px; font-weight: bold; text-decoration: none; }
+    .pillDelBtn { background: #7f1d1d; color: #fca5a5; width: auto; margin: 0 0 0 8px; padding: 4px 10px; font-size: 0.8rem; }
+    .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1px solid #555; }
+    .emptyNote { font-size: 0.85rem; color: #9ca3af; margin-top: 6px; }
+    .savedRow .journeyBtn { flex: 1; margin-bottom: 0; }
+    #journeyBanner {
+      display: none;
+      background: #312e81;
+      border: 1px solid #6366f1;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    .stagePill {
+      background: #27272a;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-top: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .holdBox {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+    }
+    .colorGrid {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .colorSlot {
+      flex: 1;
+      background: #27272a;
+      padding: 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .colorSlot label {
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-top: 0;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Escape-Pod Studio</h1>
+  <div id="status">Status: Disconnected</div>
+
+  <div id="btSupportNotice" class="warnNotice"></div>
+
+  <div class="notice">
+    <strong>Deep Sleep Mode Active:</strong> Escape-Pod enters ultra-low-power Deep Sleep 10 minutes after a session ends. To wake it up next time, flip the Grove Shield switch <strong>OFF &amp; ON</strong> (or tap Reset), then tap Connect.
+  </div>
+
+  <div id="journeyBanner">
+    <strong id="journeyTitle">Journey Active</strong>
+    <div id="journeyTimer" style="margin-top: 4px; color: #c7d2fe;">Time: 00:00</div>
+    <button onclick="stopJourneyFromBanner()" style="background:#ef4444; color:white; margin-top:8px; padding:8px;">Stop Journey</button>
+  </div>
+
+  <div class="card">
+    <button id="connectBtn">1. Connect to Escape-Pod (Bluetooth)</button>
+    <button id="scanAllBtn" type="button">Can't find it? Show all nearby Bluetooth devices</button>
+    <button id="disconnectBtn" type="button">Disconnect</button>
+    <button id="toggleBtn" disabled>Start Manual Session</button>
+  </div>
+
+  <div class="card">
+    <strong>Saved Custom Journeys</strong>
+    <div id="customJourneyList" style="margin-top: 6px;"></div>
+
+    <div class="backupRow">
+      <button class="backupBtn" onclick="exportJourneys()">Export Backup (.json)</button>
+      <button class="backupBtn" onclick="document.getElementById('importFile').click()">Import File (.json)</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importJourneys(event)">
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Manual Controls &amp; Live Tuning</strong>
+    <label>Flicker Speed: <span id="freqVal">10.0 Hz</span></label>
+    <input type="range" id="freqSlider" min="0.5" max="50" step="0.5" value="10.0">
+
+    <label>Brightness Limit: <span id="brightVal">30%</span></label>
+    <input type="range" id="brightSlider" min="5" max="100" step="1" value="30">
+
+    <label>Left / Right Eye Pattern:</label>
+    <select id="modeSelect">
+      <option value="0">Synchronized (Both Eyes Together)</option>
+      <option value="1">Alternating (Left / Right Ping-Pong)</option>
+      <option value="2">90&deg; Phase Drift (Layered Geometry)</option>
+    </select>
+
+    <label>Pulse Style:</label>
+    <select id="waveSelect">
+      <option value="0">Smooth Sine Wave (Gentle Pulse)</option>
+      <option value="1">Sharp Square Flash (Strobe Visuals)</option>
+    </select>
+
+    <label>Primary LED Color:</label>
+    <input type="color" id="colorPicker" value="#ff8c28">
+
+    <div class="holdBox">
+      <label>Solid Light Hold Duration: <span id="holdTimeVal">5s</span></label>
+      <input type="range" id="holdTimeSlider" min="1" max="300" step="1" value="5">
+      <button id="holdSolidBtn" onclick="triggerSolidHold()">Hold Solid Light (5s)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Random 3-Color Flasher</strong>
+    <p style="font-size: 0.82rem; color: #aaa; margin-top: 4px; margin-bottom: 6px;">Select up to 3 colors to jump between randomly while your session plays:</p>
+
+    <div class="colorGrid">
+      <div class="colorSlot">
+        <label><input type="checkbox" id="randCheck1" checked> Color 1</label>
+        <input type="color" id="randColor1" value="#ff8c28">
+      </div>
+      <div class="colorSlot">
+        <label><input type="checkbox" id="randCheck2" checked> Color 2</label>
+        <input type="color" id="randColor2" value="#06b6d4">
+      </div>
+      <div class="colorSlot">
+        <label><input type="checkbox" id="randCheck3" checked> Color 3</label>
+        <input type="color" id="randColor3" value="#ec4899">
+      </div>
+    </div>
+
+    <label>Color Switch Speed: <span id="randSpeedVal">4.0 / sec</span></label>
+    <input type="range" id="randSpeedSlider" min="0.2" max="20" step="0.2" value="4.0">
+
+    <button id="randomColorBtn" onclick="toggleRandomColor()">Start Random 3-Color Flash</button>
+  </div>
+
+  <div class="card">
+    <strong>Custom Journey Builder</strong>
+    <p style="font-size: 0.82rem; color: #aaa; margin-top: 4px;">Dial in your flicker speed, color (or Random 3-Color Flasher), and optional Solid Light Hold above, then add waypoints:</p>
+    <label>Waypoint Time (Minutes from Start):</label>
+    <input type="number" id="stageMin" min="0" max="120" step="0.5" value="0">
+
+    <label style="justify-content: flex-start; gap: 8px; margin-top: 12px; cursor: pointer;">
+      <input type="checkbox" id="stageTriggerHold">
+      <span>Trigger Solid Light Hold (<span id="stageHoldPreview">5s</span>) at this waypoint</span>
+    </label>
+
+    <button class="addStageBtn" onclick="addStageWaypoint()">+ Add Current Settings as Waypoint</button>
+    <div id="draftStagesList" style="margin-top: 8px;"></div>
+    <button class="saveBtn" id="saveJourneyBtn" style="display:none;" onclick="saveCustomJourney()">Save Complete Custom Journey</button>
+  </div>
+
+  <div class="card">
+    <strong>Audio Track Player</strong>
+    <input type="file" id="audioFile" accept="audio/*" style="margin-top: 8px;">
+    <audio id="audioPlayer" controls></audio>
+  </div>
+
+
+  <script>
+    // =====================================================================
+    // CONFIG
+    // =====================================================================
+    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+    const DEVICE_NAME_PREFIX = "Escape";
+    const GATT_CONNECT_ATTEMPTS = 3;
+    const MAX_RECONNECT_ATTEMPTS = 3;
+    const STORAGE_KEY = 'customLightJourneys';
+    const DEFAULT_COLOR = "#ff8c28";
+
+    // =====================================================================
+    // STATE
+    // =====================================================================
+    let bluetoothSupported = false;
+    let bleDevice = null;
+    let bleCharacteristic = null;
+    let isConnecting = false;
+    let userInitiatedDisconnect = false;
+    let reconnectAttempts = 0;
+    let reconnectTimer = null;
+
+    // BLE write queue: only one GATT operation can be in flight at a time,
+    // so we keep just the newest command and send it as soon as the radio is free.
+    let pendingCommand = null;
+    let isWriting = false;
+    let flushPromise = null;
+    let writeFailures = 0;
+
+    let wakeLock = null;
+    let wakeLockPending = false;
+
+    let isRunning = false;
+    let journeyInterval = null;
+    let keepAliveInterval = null;
+    let solidHoldInterval = null;
+    let isHoldingSolid = false;
+    let savedFlickerRate = 10.0;
+
+    let randomColorInterval = null;
+    let isRandomColorActive = false;
+    let lastRandomIndex = -1;
+
+    let draftStages = [];
+    let audioObjectUrl = null;
+
+    const statusEl = document.getElementById('status');
+    const connectBtn = document.getElementById('connectBtn');
+    const scanAllBtn = document.getElementById('scanAllBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const freqSlider = document.getElementById('freqSlider');
+    const brightSlider = document.getElementById('brightSlider');
+    const modeSelect = document.getElementById('modeSelect');
+    const waveSelect = document.getElementById('waveSelect');
+    const colorPicker = document.getElementById('colorPicker');
+    const holdTimeSlider = document.getElementById('holdTimeSlider');
+    const holdSolidBtn = document.getElementById('holdSolidBtn');
+    const randSpeedSlider = document.getElementById('randSpeedSlider');
+    const randomColorBtn = document.getElementById('randomColorBtn');
+    const btSupportNotice = document.getElementById('btSupportNotice');
+
+    const MODE_NAMES = ["Sync", "Alternating", "Phase Drift"];
+
+    // =====================================================================
+    // HELPERS
+    // =====================================================================
+    function delay(ms) {
+      return new Promise(function(resolve) { setTimeout(resolve, ms); });
+    }
+
+    function clamp(v, min, max) {
+      return Math.min(max, Math.max(min, v));
+    }
+
+    function formatDuration(totalSeconds) {
+      totalSeconds = Math.round(totalSeconds);
+      if (totalSeconds < 60) return totalSeconds + "s";
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return secs === 0 ? (mins + "m") : (mins + "m " + secs + "s");
+    }
+
+    function formatClock(totalSeconds) {
+      totalSeconds = Math.max(0, Math.floor(totalSeconds));
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      return mins + ":" + secs;
+    }
+
+    function hexToRgb(hex) {
+      const bigint = parseInt(String(hex).slice(1), 16) || 0;
+      return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map(function(x) {
+        return clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0');
+      }).join('');
+    }
+
+    function setStatus(text, state) {
+      statusEl.textContent = text;
+      statusEl.dataset.state = state || "";
+    }
+
+    function isConnected() {
+      return !!bleCharacteristic;
+    }
+
+    function requireConnection() {
+      if (isConnected()) return true;
+      alert("Please connect to your Escape-Pod first!");
+      return false;
+    }
+
+    // =====================================================================
+    // BLUETOOTH: SUPPORT CHECK
+    // =====================================================================
+    function showSupportNotice(html, actionLabel, actionUrl) {
+      btSupportNotice.innerHTML = html;
+      if (actionLabel && actionUrl) {
+        const a = document.createElement('a');
+        a.href = actionUrl;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.className = "noticeAction";
+        a.textContent = actionLabel;
+        btSupportNotice.appendChild(a);
+      }
+      btSupportNotice.style.display = "block";
+    }
+
+    function isEmbedded() {
+      try { return window.self !== window.top; } catch (e) { return true; }
+    }
+
+    function isLocalHost() {
+      return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    }
+
+    async function checkBluetoothSupport() {
+      const httpsUrl = location.href.replace(/^http:/, "https:");
+      if (!window.isSecureContext) {
+        showSupportNotice("<strong>Bluetooth needs a secure page.</strong> Open this site using its <strong>https://</strong> address.", "Open secure page", httpsUrl);
+        bluetoothSupported = false;
+      } else if (!navigator.bluetooth) {
+        showSupportNotice("<strong>This browser can't use Bluetooth.</strong> Use <strong>Chrome</strong> or <strong>Edge</strong> on Android, Windows, macOS, ChromeOS or Linux. On iPhone/iPad, Safari and Chrome don't support Web Bluetooth. Use the free <strong>Bluefy</strong> browser app instead.");
+        bluetoothSupported = false;
+      } else {
+        bluetoothSupported = true;
+        if (isEmbedded()) {
+          showSupportNotice("<strong>This page is shown inside another page</strong>, so the browser may block Bluetooth here. If Connect doesn't open the device picker, open the studio in its own tab.", "Open in its own tab", location.href);
+        }
+        if (typeof navigator.bluetooth.getAvailability === 'function') {
+          try {
+            const available = await navigator.bluetooth.getAvailability();
+            if (!available) {
+              setStatus("Bluetooth appears to be off or unavailable. Turn it on, then tap Connect.", "error");
+            }
+          } catch (e) { /* ignore */ }
+        }
+      }
+      updateConnectionUI();
+    }
+
+    // Bluetooth only works on secure (https) pages, so upgrade plain http visits.
+    if (location.protocol === "http:" && !isLocalHost()) {
+      location.replace(location.href.replace(/^http:/, "https:"));
+    }
+
+    // =====================================================================
+    // BLUETOOTH: CONNECT / RECONNECT / DISCONNECT
+    // =====================================================================
+    function friendlyError(err) {
+      const name = err && err.name;
+      const msg = (err && err.message) || String(err);
+      if (name === 'WrongDevice') return msg;
+      if (name === 'NotFoundError' && /cancel/i.test(msg)) return "No device selected. Tap Connect to try again.";
+      if (name === 'NotFoundError' && /adapter|bluetooth.*(off|unavailable|not available)/i.test(msg)) return "Bluetooth is off or unavailable on this device. Turn it on and try again.";
+      if (name === 'NotFoundError') return "No Escape-Pod found. Make sure it's awake (flip the switch OFF & ON) and close by, or try \"Show all nearby Bluetooth devices\".";
+      if (name === 'SecurityError') return "Bluetooth is blocked here. If this page is inside an embedded preview, open the site directly in its own browser tab.";
+      if (name === 'NotAllowedError') return "Bluetooth permission was denied. Allow Bluetooth for this site in your browser settings and try again.";
+      if (name === 'NotSupportedError') return "This device or browser doesn't support the Bluetooth features the Escape-Pod needs.";
+      if (name === 'NetworkError') return "Couldn't reach the Escape-Pod. It may be asleep. Flip the switch OFF & ON, then tap Connect.";
+      return "Connection failed: " + msg;
+    }
+
+    async function connectGatt(device, attempts, label) {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+          if (label) {
+            setStatus(label + (attempt > 1 ? " (retry " + attempt + "/" + attempts + ")" : "") + "...", "busy");
+          }
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(SERVICE_UUID);
+          const characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+          bleCharacteristic = characteristic;
+          writeFailures = 0;
+          return;
+        } catch (err) {
+          lastErr = err;
+          console.warn("GATT connect attempt " + attempt + " failed:", err);
+          try { if (device.gatt.connected) device.gatt.disconnect(); } catch (e) { /* ignore */ }
+          if (userInitiatedDisconnect) break;
+          if (attempt < attempts) await delay(700 * attempt);
+        }
+      }
+      if (lastErr && lastErr.name === 'NotFoundError') {
+        const wrong = new Error("That device doesn't offer the Escape-Pod light service. Make sure you picked your Escape-Pod.");
+        wrong.name = 'WrongDevice';
+        throw wrong;
+      }
+      throw lastErr || new Error("Unable to connect");
+    }
+
+    async function connectToPod(showAllDevices) {
+      if (isConnecting || !bluetoothSupported) return;
+      userInitiatedDisconnect = false;
+      reconnectAttempts = 0;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+
+      isConnecting = true;
+      updateConnectionUI();
+      try {
+        setStatus("Scanning for Escape-Pod...", "busy");
+        const options = showAllDevices
+          ? { acceptAllDevices: true, optionalServices: [SERVICE_UUID] }
+          : { filters: [{ services: [SERVICE_UUID] }, { namePrefix: DEVICE_NAME_PREFIX }], optionalServices: [SERVICE_UUID] };
+        const device = await navigator.bluetooth.requestDevice(options);
+
+        if (bleDevice !== device) {
+          if (bleDevice) {
+            bleDevice.removeEventListener('gattserverdisconnected', onDisconnected);
+            try { if (bleDevice.gatt.connected) bleDevice.gatt.disconnect(); } catch (e) { /* ignore */ }
+          }
+          bleDevice = device;
+          bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+        }
+
+        await connectGatt(device, GATT_CONNECT_ATTEMPTS, "Connecting to " + (device.name || "Escape-Pod"));
+        isConnecting = false;
+        onConnected();
+      } catch (err) {
+        console.warn("Bluetooth connection failed:", err);
+        isConnecting = false;
+        bleCharacteristic = null;
+        setStatus(friendlyError(err), "error");
+      } finally {
+        isConnecting = false;
+        updateConnectionUI();
+      }
+    }
+
+    function onConnected() {
+      reconnectAttempts = 0;
+      setStatus("Status: Connected to " + ((bleDevice && bleDevice.name) || "Escape-Pod"), "connected");
+      updateConnectionUI();
+      // Push the current state so the pod matches what's on screen.
+      sendSettings();
+    }
+
+    function onDisconnected() {
+      bleCharacteristic = null;
+      pendingCommand = null;
+      if (isConnecting) return; // a connect/reconnect attempt is handling this
+      if (userInitiatedDisconnect) {
+        finishManualDisconnect();
+        return;
+      }
+      attemptReconnect();
+    }
+
+    function attemptReconnect() {
+      if (userInitiatedDisconnect) { finishManualDisconnect(); return; }
+      if (!bleDevice || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+        handleConnectionLost();
+        return;
+      }
+      reconnectAttempts++;
+      setStatus("Connection lost. Reconnecting (" + reconnectAttempts + "/" + MAX_RECONNECT_ATTEMPTS + ")...", "busy");
+      updateConnectionUI();
+      reconnectTimer = setTimeout(async function() {
+        reconnectTimer = null;
+        isConnecting = true;
+        updateConnectionUI();
+        let ok = false;
+        try {
+          await connectGatt(bleDevice, 1, null);
+          ok = true;
+        } catch (e) {
+          console.warn("Reconnect failed:", e);
+        }
+        isConnecting = false;
+        if (userInitiatedDisconnect) {
+          if (bleDevice && bleDevice.gatt.connected) {
+            bleDevice.gatt.disconnect(); // onDisconnected -> finishManualDisconnect
+          } else {
+            finishManualDisconnect();
+          }
+          return;
+        }
+        if (ok) onConnected();
+        else attemptReconnect();
+      }, 1000 * reconnectAttempts);
+    }
+
+    function handleConnectionLost() {
+      reconnectAttempts = 0;
+      bleCharacteristic = null;
+      resetSessionState();
+      setStatus("Status: Disconnected. Flip the Escape-Pod switch OFF & ON to wake it, then tap Connect.", "error");
+      updateConnectionUI();
+    }
+
+    async function disconnectFromPod() {
+      userInitiatedDisconnect = true;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      reconnectAttempts = 0;
+      const wasConnected = isConnected();
+      resetSessionState(); // queues a RUN:0 so the lights turn off
+      if (wasConnected) {
+        await Promise.race([waitForWrites(), delay(1500)]);
+      }
+      if (bleDevice && bleDevice.gatt.connected) {
+        // Fires gattserverdisconnected -> finishManualDisconnect (or, if a
+        // reconnect is mid-flight, that attempt notices the flag and cleans up).
+        bleDevice.gatt.disconnect();
+      } else if (!isConnecting) {
+        finishManualDisconnect();
+      }
+    }
+
+    function finishManualDisconnect() {
+      userInitiatedDisconnect = false;
+      bleCharacteristic = null;
+      pendingCommand = null;
+      reconnectAttempts = 0;
+      resetSessionState();
+      setStatus("Status: Disconnected", "");
+      updateConnectionUI();
+    }
+
+    function resetSessionState() {
+      if (isHoldingSolid) endSolidHold();
+      stopRandomColor();
+      stopJourney();
+      setRunning(false);
+      sendSettings();
+    }
+
+    function updateConnectionUI() {
+      const connected = isConnected();
+      const busy = isConnecting || !!reconnectTimer;
+      const reconnecting = busy && reconnectAttempts > 0;
+
+      connectBtn.style.display = connected ? "none" : "block";
+      connectBtn.disabled = busy || !bluetoothSupported;
+      connectBtn.textContent = reconnecting ? "Reconnecting..." : (busy ? "Connecting..." : "1. Connect to Escape-Pod (Bluetooth)");
+
+      scanAllBtn.style.display = (connected || busy || !bluetoothSupported) ? "none" : "block";
+
+      disconnectBtn.style.display = (connected || reconnecting) ? "block" : "none";
+      disconnectBtn.textContent = connected ? "Disconnect" : "Cancel Reconnect";
+
+      toggleBtn.disabled = !connected;
+    }
+
+    connectBtn.addEventListener('click', function() { connectToPod(false); });
+    scanAllBtn.addEventListener('click', function() { connectToPod(true); });
+    disconnectBtn.addEventListener('click', disconnectFromPod);
+
+    // =====================================================================
+    // BLUETOOTH: WRITES
+    // =====================================================================
+    function writeToCharacteristic(ch, data) {
+      const p = ch.properties || {};
+      if (p.write && typeof ch.writeValueWithResponse === 'function') return ch.writeValueWithResponse(data);
+      if (p.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') return ch.writeValueWithoutResponse(data);
+      return ch.writeValue(data);
+    }
+
+    function queueCommand(cmd) {
+      pendingCommand = cmd;
+      if (!isWriting) flushPromise = flushCommands();
+      return flushPromise;
+    }
+
+    async function flushCommands() {
+      isWriting = true;
+      const encoder = new TextEncoder();
+      try {
+        while (pendingCommand !== null && bleCharacteristic) {
+          const cmd = pendingCommand;
+          pendingCommand = null;
+          const ch = bleCharacteristic;
+          try {
+            await writeToCharacteristic(ch, encoder.encode(cmd));
+            if (writeFailures >= 3 && isConnected()) {
+              setStatus("Status: Connected to " + ((bleDevice && bleDevice.name) || "Escape-Pod"), "connected");
+            }
+            writeFailures = 0;
+          } catch (err) {
+            console.warn("BLE write failed:", err);
+            writeFailures++;
+            if (writeFailures === 3 && isConnected()) {
+              setStatus("Having trouble sending to the Escape-Pod. Move closer to it.", "error");
+            }
+            if (!bleDevice || !bleDevice.gatt.connected) break;
+          }
+        }
+      } finally {
+        isWriting = false;
+      }
+    }
+
+    function waitForWrites() {
+      return isWriting && flushPromise ? flushPromise : Promise.resolve();
+    }
+
+    function sendSettings() {
+      const freq = isHoldingSolid ? "0.0" : parseFloat(freqSlider.value).toFixed(1);
+      const brightPct = parseInt(brightSlider.value, 10);
+      const bright255 = Math.round((brightPct / 100) * 255);
+      const wave = waveSelect.value;
+      const mode = modeSelect.value;
+      const rgb = hexToRgb(colorPicker.value);
+
+      document.getElementById('freqVal').textContent = isHoldingSolid ? "0.0 Hz (Solid Hold)" : (freq + " Hz");
+      document.getElementById('brightVal').textContent = brightPct + "%";
+
+      if (!bleCharacteristic) return Promise.resolve();
+      const cmd = "RUN:" + (isRunning ? 1 : 0) +
+        ",FREQ:" + freq +
+        ",BRIGHT:" + bright255 +
+        ",R:" + rgb.r + ",G:" + rgb.g + ",B:" + rgb.b +
+        ",WAVE:" + wave +
+        ",MODE:" + mode;
+      return queueCommand(cmd);
+    }
+
+    // =====================================================================
+    // SESSION STATE, KEEP-ALIVE & SCREEN WAKE LOCK
+    // =====================================================================
+    function setRunning(running) {
+      isRunning = running;
+      if (running) startKeepAlive(); else stopKeepAlive();
+      updateToggleButton();
+      updateWakeLock();
+    }
+
+    function startKeepAlive() {
+      stopKeepAlive();
+      keepAliveInterval = setInterval(function() {
+        if (isRunning && !journeyInterval) sendSettings();
+      }, 60000);
+    }
+
+    function stopKeepAlive() {
+      if (keepAliveInterval) {
+        clearInterval(keepAliveInterval);
+        keepAliveInterval = null;
+      }
+    }
+
+    // Keeps the phone screen awake during a session. If the screen sleeps,
+    // the browser pauses this page and the Bluetooth link/timers stop.
+    async function updateWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (isRunning && !wakeLock && !wakeLockPending && document.visibilityState === 'visible') {
+          wakeLockPending = true;
+          const lock = await navigator.wakeLock.request('screen');
+          wakeLockPending = false;
+          if (!isRunning) { lock.release(); return; }
+          wakeLock = lock;
+          wakeLock.addEventListener('release', function() { if (wakeLock === lock) wakeLock = null; });
+        } else if (!isRunning && wakeLock) {
+          const lock = wakeLock;
+          wakeLock = null;
+          await lock.release();
+        }
+      } catch (e) {
+        wakeLockPending = false;
+      }
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible') {
+        updateWakeLock();
+        // Re-sync the pod after the tab comes back to the foreground.
+        if (isConnected()) sendSettings();
+      }
+    });
+
+    toggleBtn.addEventListener('click', function() {
+      if (!requireConnection()) return;
+      if (journeyInterval) stopJourney();
+      if (isHoldingSolid) endSolidHold();
+      const next = !isRunning;
+      if (!next) stopRandomColor();
+      setRunning(next);
+      sendSettings();
+    });
+
+    function updateToggleButton() {
+      toggleBtn.textContent = isRunning ? "Stop Session" : "Start Manual Session";
+      toggleBtn.classList.toggle("active", isRunning);
+    }
+
+    // =====================================================================
+    // SOLID LIGHT HOLD
+    // =====================================================================
+    holdTimeSlider.addEventListener('input', function() {
+      const label = formatDuration(parseInt(holdTimeSlider.value, 10));
+      document.getElementById('holdTimeVal').textContent = label;
+      document.getElementById('stageHoldPreview').textContent = label;
+      if (!isHoldingSolid) {
+        holdSolidBtn.textContent = "Hold Solid Light (" + label + ")";
+      }
+    });
+
+    function triggerSolidHold() {
+      if (isHoldingSolid) {
+        endSolidHold();
+        return;
+      }
+      if (!requireConnection()) return;
+      startSolidHold(parseInt(holdTimeSlider.value, 10));
+    }
+
+    function startSolidHold(seconds) {
+      if (isHoldingSolid) endSolidHold();
+      if (!isRunning) setRunning(true);
+      savedFlickerRate = parseFloat(freqSlider.value);
+      isHoldingSolid = true;
+      let remaining = clamp(Math.round(seconds) || 1, 1, 300);
+      holdSolidBtn.classList.add("holding");
+      holdSolidBtn.textContent = "Solid Light Active (" + formatDuration(remaining) + " left). Tap to Resume";
+      sendSettings();
+      solidHoldInterval = setInterval(function() {
+        remaining--;
+        if (remaining <= 0) {
+          endSolidHold();
+        } else {
+          holdSolidBtn.textContent = "Solid Light Active (" + formatDuration(remaining) + " left). Tap to Resume";
+        }
+      }, 1000);
+    }
+
+    function endSolidHold() {
+      if (solidHoldInterval) {
+        clearInterval(solidHoldInterval);
+        solidHoldInterval = null;
+      }
+      if (!isHoldingSolid) return;
+      isHoldingSolid = false;
+      freqSlider.value = savedFlickerRate;
+      const label = formatDuration(parseInt(holdTimeSlider.value, 10));
+      holdSolidBtn.classList.remove("holding");
+      holdSolidBtn.textContent = "Hold Solid Light (" + label + ")";
+      sendSettings();
+    }
+
+    // =====================================================================
+    // RANDOM 3-COLOR FLASHER
+    // =====================================================================
+    function getActiveRandomColors() {
+      const colors = [];
+      for (let i = 1; i <= 3; i++) {
+        if (document.getElementById('randCheck' + i).checked) {
+          colors.push(document.getElementById('randColor' + i).value);
+        }
+      }
+      return colors;
+    }
+
+    function pickNextRandomColor() {
+      if (isHoldingSolid || !isRunning) return;
+      const pool = getActiveRandomColors();
+      if (pool.length === 0) return;
+      let idx = 0;
+      if (pool.length > 1) {
+        do {
+          idx = Math.floor(Math.random() * pool.length);
+        } while (idx === lastRandomIndex);
+      }
+      lastRandomIndex = idx;
+      colorPicker.value = pool[idx];
+      sendSettings();
+    }
+
+    function restartRandomColorTimer() {
+      if (randomColorInterval) {
+        clearInterval(randomColorInterval);
+        randomColorInterval = null;
+      }
+      if (!isRandomColorActive) return;
+      const rate = parseFloat(randSpeedSlider.value);
+      const intervalMs = Math.max(50, Math.round(1000 / rate));
+      pickNextRandomColor();
+      randomColorInterval = setInterval(pickNextRandomColor, intervalMs);
+    }
+
+    function toggleRandomColor() {
+      if (isRandomColorActive) {
+        stopRandomColor();
+        return;
+      }
+      if (getActiveRandomColors().length === 0) {
+        alert("Please check at least 1 color box above first!");
+        return;
+      }
+      if (!requireConnection()) return;
+      if (!isRunning) setRunning(true);
+      isRandomColorActive = true;
+      randomColorBtn.classList.add("active");
+      randomColorBtn.textContent = "Stop Random 3-Color Flash";
+      restartRandomColorTimer();
+    }
+
+    function stopRandomColor() {
+      isRandomColorActive = false;
+      lastRandomIndex = -1;
+      if (randomColorInterval) {
+        clearInterval(randomColorInterval);
+        randomColorInterval = null;
+      }
+      randomColorBtn.classList.remove("active");
+      randomColorBtn.textContent = "Start Random 3-Color Flash";
+    }
+
+    randSpeedSlider.addEventListener('input', function() {
+      const rate = parseFloat(randSpeedSlider.value).toFixed(1);
+      document.getElementById('randSpeedVal').textContent = rate + " / sec";
+      if (isRandomColorActive) restartRandomColorTimer();
+    });
+    // =====================================================================
+    // CUSTOM JOURNEYS: STORAGE
+    // =====================================================================
+    function sanitizeRandomConfig(rc) {
+      if (!rc || typeof rc !== 'object' || !rc.active) return null;
+      const slots = [];
+      if (Array.isArray(rc.slots)) {
+        for (let i = 0; i < 3; i++) {
+          const sl = rc.slots[i] || {};
+          slots.push({
+            checked: !!sl.checked,
+            color: /^#[0-9a-f]{6}$/i.test(sl.color) ? String(sl.color).toLowerCase() : DEFAULT_COLOR
+          });
+        }
+      }
+      const speed = Number(rc.speed);
+      return {
+        active: true,
+        speed: isFinite(speed) ? clamp(speed, 0.2, 20) : 4.0,
+        slots: slots.length === 3 ? slots : [
+          { checked: true, color: "#ff8c28" },
+          { checked: true, color: "#06b6d4" },
+          { checked: true, color: "#ec4899" }
+        ]
+      };
+    }
+
+    function sanitizeStage(s) {
+      if (!s || typeof s !== 'object') return null;
+      const t = Number(s.t);
+      const freq = Number(s.freq);
+      if (!isFinite(t) || t < 0 || !isFinite(freq)) return null;
+      const mins = Number(s.mins);
+      const mode = Number(s.mode);
+      const holdSecs = Number(s.holdSecs);
+      return {
+        t: Math.round(t),
+        mins: isFinite(mins) ? mins : Math.round(t / 6) / 10,
+        freq: clamp(freq, 0.5, 50),
+        wave: Number(s.wave) === 1 ? 1 : 0,
+        mode: (mode === 1 || mode === 2) ? mode : 0,
+        color: /^#[0-9a-f]{6}$/i.test(s.color) ? String(s.color).toLowerCase() : DEFAULT_COLOR,
+        holdSecs: (isFinite(holdSecs) && holdSecs > 0) ? clamp(Math.round(holdSecs), 1, 300) : 0,
+        randomColor: sanitizeRandomConfig(s.randomColor)
+      };
+    }
+
+    function sanitizeJourney(j) {
+      if (!j || typeof j !== 'object' || !Array.isArray(j.stages)) return null;
+      const stages = j.stages.map(sanitizeStage).filter(Boolean).sort(function(a, b) { return a.t - b.t; });
+      if (stages.length < 2 || stages[stages.length - 1].t <= 0) return null;
+      const name = String(j.name || "").trim().slice(0, 80) || "Untitled Journey";
+      return { name: name, stages: stages };
+    }
+
+    function getCustomJourneys() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.map(sanitizeJourney).filter(Boolean);
+      } catch (e) {
+        console.warn("Could not read saved journeys:", e);
+        return [];
+      }
+    }
+
+    function storeJourneys(journeys) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(journeys));
+        return true;
+      } catch (e) {
+        alert("Couldn't save journeys on this device (storage may be full or disabled in private browsing).");
+        return false;
+      }
+    }
+
+    // =====================================================================
+    // CUSTOM JOURNEYS: BUILDER
+    // =====================================================================
+    function addStageWaypoint() {
+      const minInput = document.getElementById('stageMin');
+      const mins = parseFloat(minInput.value);
+      if (isNaN(mins) || mins < 0) {
+        alert("Please enter a waypoint time of 0 minutes or more.");
+        return;
+      }
+
+      const holdCheck = document.getElementById('stageTriggerHold');
+      const holdSecs = (holdCheck && holdCheck.checked) ? parseInt(holdTimeSlider.value, 10) : 0;
+
+      const randomConfig = isRandomColorActive ? {
+        active: true,
+        speed: parseFloat(randSpeedSlider.value),
+        slots: [
+          { checked: document.getElementById('randCheck1').checked, color: document.getElementById('randColor1').value },
+          { checked: document.getElementById('randCheck2').checked, color: document.getElementById('randColor2').value },
+          { checked: document.getElementById('randCheck3').checked, color: document.getElementById('randColor3').value }
+        ]
+      } : null;
+
+      draftStages.push({
+        t: Math.round(mins * 60),
+        mins: mins,
+        freq: isHoldingSolid ? savedFlickerRate : parseFloat(freqSlider.value),
+        wave: parseInt(waveSelect.value, 10),
+        mode: parseInt(modeSelect.value, 10),
+        color: colorPicker.value,
+        holdSecs: holdSecs,
+        randomColor: randomConfig
+      });
+
+      draftStages.sort(function(a, b) { return a.t - b.t; });
+      minInput.value = Math.min(120, mins + 5);
+      if (holdCheck) holdCheck.checked = false;
+      renderDraftStages();
+    }
+
+    function removeDraftStage(idx) {
+      draftStages.splice(idx, 1);
+      renderDraftStages();
+    }
+
+    function renderDraftStages() {
+      const list = document.getElementById('draftStagesList');
+      const saveBtn = document.getElementById('saveJourneyBtn');
+      list.innerHTML = "";
+      saveBtn.style.display = draftStages.length >= 2 ? "block" : "none";
+      draftStages.forEach(function(s, idx) {
+        const div = document.createElement('div');
+        div.className = "stagePill";
+
+        const text = document.createElement('span');
+        const swatch = document.createElement('span');
+        swatch.className = "swatch";
+        swatch.style.background = s.color;
+        text.appendChild(swatch);
+
+        const waveName = s.wave === 1 ? "Strobe" : "Sine";
+        let extras = "";
+        if (s.randomColor && s.randomColor.active) {
+          extras += " + 3-Color (" + s.randomColor.speed + "/s)";
+        }
+        if (s.holdSecs > 0) {
+          extras += " + Hold " + formatDuration(s.holdSecs);
+        }
+
+        text.appendChild(document.createTextNode(
+          s.mins + ' min: ' + s.freq + ' Hz (' + waveName + ', ' + (MODE_NAMES[s.mode] || "Sync") + ')' + extras
+        ));
+
+        const del = document.createElement('button');
+        del.className = "pillDelBtn";
+        del.type = "button";
+        del.textContent = "X";
+        del.title = "Remove waypoint";
+        del.addEventListener('click', function() { removeDraftStage(idx); });
+
+        div.appendChild(text);
+        div.appendChild(del);
+        list.appendChild(div);
+      });
+    }
+
+    function saveCustomJourney() {
+      if (draftStages.length < 2) return;
+      if (draftStages[draftStages.length - 1].t <= 0) {
+        alert("Your last waypoint needs to be after 0 minutes so the journey has a length.");
+        return;
+      }
+      const name = prompt("Name your custom journey (e.g., Deep Theta Dive):");
+      if (!name || !name.trim()) return;
+      const journey = sanitizeJourney({ name: name, stages: draftStages });
+      if (!journey) return;
+      const journeys = getCustomJourneys();
+      journeys.push(journey);
+      if (!storeJourneys(journeys)) return;
+      draftStages = [];
+      document.getElementById('stageMin').value = 0;
+      renderDraftStages();
+      renderCustomJourneys();
+    }
+
+    function deleteCustomJourney(idx) {
+      const journeys = getCustomJourneys();
+      if (!journeys[idx]) return;
+      if (!confirm('Delete "' + journeys[idx].name + '"?')) return;
+      journeys.splice(idx, 1);
+      storeJourneys(journeys);
+      renderCustomJourneys();
+    }
+
+    function renderCustomJourneys() {
+      const container = document.getElementById('customJourneyList');
+      const journeys = getCustomJourneys();
+      container.innerHTML = "";
+      if (journeys.length === 0) {
+        const note = document.createElement('div');
+        note.className = "emptyNote";
+        note.textContent = "No custom journeys saved yet. Build one below or import a backup.";
+        container.appendChild(note);
+        return;
+      }
+      journeys.forEach(function(j, idx) {
+        const total = j.stages[j.stages.length - 1].t;
+        const row = document.createElement('div');
+        row.className = "savedRow";
+
+        const runBtn = document.createElement('button');
+        runBtn.className = "journeyBtn";
+        runBtn.type = "button";
+        runBtn.textContent = j.name + " (" + formatDuration(total) + ")";
+        const sub = document.createElement('span');
+        sub.textContent = j.stages.length + " Custom Waypoints";
+        runBtn.appendChild(sub);
+        runBtn.addEventListener('click', function() { runJourneyObject(j); });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = "savedDelBtn";
+        delBtn.type = "button";
+        delBtn.textContent = "X";
+        delBtn.title = "Delete journey";
+        delBtn.addEventListener('click', function() { deleteCustomJourney(idx); });
+
+        row.appendChild(runBtn);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    // =====================================================================
+    // CUSTOM JOURNEYS: BACKUP
+    // =====================================================================
+    function exportJourneys() {
+      const journeys = getCustomJourneys();
+      if (journeys.length === 0) {
+        alert("No custom journeys saved yet! Create and save a custom journey first.");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(journeys, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "escape-pod-journeys.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function importJourneys(event) {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        alert("That file is too large to be an Escape-Pod journey backup.");
+        input.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          let list = null;
+          if (Array.isArray(data)) list = data;
+          else if (data && Array.isArray(data.journeys)) list = data.journeys;
+          else if (data && Array.isArray(data.stages)) list = [data];
+          if (!list) throw new Error("Unrecognised backup format");
+
+          const imported = list.map(sanitizeJourney).filter(Boolean);
+          if (imported.length === 0) {
+            alert("No valid journeys were found in that file.");
+            return;
+          }
+
+          const journeys = getCustomJourneys();
+          const seen = new Set(journeys.map(function(j) { return JSON.stringify(j); }));
+          let added = 0;
+          imported.forEach(function(j) {
+            const key = JSON.stringify(j);
+            if (!seen.has(key)) {
+              seen.add(key);
+              journeys.push(j);
+              added++;
+            }
+          });
+
+          if (added === 0) {
+            alert("All journeys in that file are already saved on this device.");
+            return;
+          }
+          if (!storeJourneys(journeys)) return;
+          renderCustomJourneys();
+          const skipped = list.length - added;
+          alert("Imported " + added + " journey" + (added === 1 ? "" : "s") +
+            (skipped > 0 ? " (" + skipped + " skipped as duplicate or invalid)." : "."));
+        } catch (err) {
+          console.warn("Import failed:", err);
+          alert("That file couldn't be read as an Escape-Pod journey backup (.json).");
+        } finally {
+          input.value = "";
+        }
+      };
+      reader.onerror = function() {
+        alert("Couldn't read that file. Please try again.");
+        input.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    // =====================================================================
+    // CUSTOM JOURNEYS: PLAYBACK
+    // =====================================================================
+    function interpolateStage(stages, elapsed) {
+      const first = stages[0];
+      if (elapsed <= first.t) return { freq: first.freq, wave: first.wave, mode: first.mode, color: first.color };
+      for (let i = 0; i < stages.length - 1; i++) {
+        const s1 = stages[i];
+        const s2 = stages[i + 1];
+        if (elapsed >= s1.t && elapsed <= s2.t) {
+          const span = s2.t - s1.t;
+          const ratio = span > 0 ? (elapsed - s1.t) / span : 0;
+          const c1 = hexToRgb(s1.color);
+          const c2 = hexToRgb(s2.color);
+          return {
+            freq: s1.freq + (s2.freq - s1.freq) * ratio,
+            wave: s1.wave,
+            mode: s1.mode,
+            color: rgbToHex(
+              c1.r + (c2.r - c1.r) * ratio,
+              c1.g + (c2.g - c1.g) * ratio,
+              c1.b + (c2.b - c1.b) * ratio
+            )
+          };
+        }
+      }
+      const last = stages[stages.length - 1];
+      return { freq: last.freq, wave: last.wave, mode: last.mode, color: last.color };
+    }
+
+    function applyStageExtras(stage) {
+      const rc = stage.randomColor;
+      if (rc && rc.active) {
+        for (let i = 0; i < 3; i++) {
+          const slot = rc.slots[i];
+          if (!slot) continue;
+          document.getElementById('randCheck' + (i + 1)).checked = !!slot.checked;
+          document.getElementById('randColor' + (i + 1)).value = slot.color;
+        }
+        randSpeedSlider.value = rc.speed;
+        document.getElementById('randSpeedVal').textContent = parseFloat(rc.speed).toFixed(1) + " / sec";
+        if (getActiveRandomColors().length > 0) {
+          isRandomColorActive = true;
+          randomColorBtn.classList.add("active");
+          randomColorBtn.textContent = "Stop Random 3-Color Flash";
+          restartRandomColorTimer();
+        }
+      } else if (isRandomColorActive) {
+        stopRandomColor();
+      }
+      if (stage.holdSecs > 0) startSolidHold(stage.holdSecs);
+    }
+
+    function runJourneyObject(journey) {
+      if (!requireConnection()) return;
+      const stages = journey.stages;
+      const totalDuration = stages[stages.length - 1].t;
+      if (!(totalDuration > 0)) {
+        alert("This journey has no length to play.");
+        return;
+      }
+      stopJourney();
+      if (isHoldingSolid) endSolidHold();
+
+      const startTime = Date.now();
+      let reachedStage = -1;
+      setRunning(true);
+      document.getElementById('journeyBanner').style.display = "block";
+      document.getElementById('journeyTitle').textContent = journey.name;
+      const timerEl = document.getElementById('journeyTimer');
+
+      function tick() {
+        const elapsed = (Date.now() - startTime) / 1000;
+        if (elapsed >= totalDuration) {
+          stopJourney();
+          if (isHoldingSolid) endSolidHold();
+          stopRandomColor();
+          setRunning(false);
+          sendSettings();
+          return;
+        }
+        timerEl.textContent = "Time: " + formatClock(elapsed) + " / " + formatClock(totalDuration);
+
+        const st = interpolateStage(stages, elapsed);
+        if (isHoldingSolid) {
+          // Keep tracking the journey's flicker rate so the hold resumes in step.
+          savedFlickerRate = parseFloat(st.freq.toFixed(1));
+        } else {
+          freqSlider.value = st.freq.toFixed(1);
+        }
+        waveSelect.value = st.wave;
+        modeSelect.value = st.mode;
+        if (!isRandomColorActive) colorPicker.value = st.color;
+
+        // Fire waypoint actions (3-color flash, solid hold) as each waypoint is reached.
+        while (reachedStage + 1 < stages.length - 1 && stages[reachedStage + 1].t <= elapsed) {
+          reachedStage++;
+          applyStageExtras(stages[reachedStage]);
+        }
+        sendSettings();
+      }
+
+      journeyInterval = setInterval(tick, 1000);
+      tick();
+    }
+
+    function stopJourney() {
+      if (journeyInterval) {
+        clearInterval(journeyInterval);
+        journeyInterval = null;
+      }
+      document.getElementById('journeyBanner').style.display = "none";
+    }
+
+    function stopJourneyFromBanner() {
+      stopJourney();
+      if (isHoldingSolid) endSolidHold();
+      stopRandomColor();
+      setRunning(false);
+      sendSettings();
+    }
+
+    // =====================================================================
+    // LIVE CONTROLS
+    // =====================================================================
+    freqSlider.addEventListener('input', function() {
+      if (isHoldingSolid) {
+        savedFlickerRate = parseFloat(freqSlider.value);
+        endSolidHold();
+      } else {
+        sendSettings();
+      }
+    });
+    brightSlider.addEventListener('input', sendSettings);
+    modeSelect.addEventListener('change', sendSettings);
+    waveSelect.addEventListener('change', sendSettings);
+    colorPicker.addEventListener('input', sendSettings);
+
+    // =====================================================================
+    // AUDIO PLAYER
+    // =====================================================================
+    document.getElementById('audioFile').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const player = document.getElementById('audioPlayer');
+      if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = URL.createObjectURL(file);
+      player.src = audioObjectUrl;
+      const playPromise = player.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function() { /* autoplay blocked; user can press play */ });
+      }
+    });
+
+    // =====================================================================
+    // INIT
+    // =====================================================================
+    renderCustomJourneys();
+    renderDraftStages();
+    updateToggleButton();
+    checkBluetoothSupport();
+  </script>
+</body>
+</html>
